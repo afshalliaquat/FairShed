@@ -1,4 +1,3 @@
-"""Discrete Bayesian and Markov models for shortfall-risk-aware scheduling."""
 
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
@@ -21,7 +20,6 @@ def _shortfall_states(shortfall_mw: np.ndarray) -> np.ndarray:
 
 @dataclass
 class ProbabilisticShortfallForecast:
-    """Hourly shortfall expectations and their Markov/Bayesian state probabilities."""
 
     expected_shortfall_mw: np.ndarray
     state_probabilities: np.ndarray
@@ -47,7 +45,6 @@ class ProbabilisticShortfallForecast:
 
 
 class MarkovShortfallModel:
-    """First-order Markov chain over discretized hourly shortfall states."""
 
     def __init__(self, n_states: int = len(SHORTFALL_STATE_NAMES), alpha: float = 1.0):
         if n_states != len(SHORTFALL_STATE_NAMES):
@@ -89,11 +86,6 @@ class MarkovShortfallModel:
 
 
 class BayesianShortfallNetwork:
-    """Naive-Bayes-structured network with shortfall state as the hidden parent.
-
-    The learned graph is ShortfallState -> {Hour, TemperatureBand, DemandBand,
-    CapacityMarginBand}. Conditional probability tables use Laplace smoothing.
-    """
 
     FEATURE_CARDINALITIES = (24, 3, 4, 4)
 
@@ -220,7 +212,6 @@ class BayesianShortfallNetwork:
 
 
 class ProbabilisticShortfallModel:
-    """Combines Markov state prediction with Bayesian evidence for scheduling."""
 
     def __init__(self, alpha: float = 1.0):
         self.markov = MarkovShortfallModel(alpha=alpha)

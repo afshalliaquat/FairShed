@@ -1,12 +1,12 @@
-/**
- * FairShed - Full-Featured Modern Web Application Logic
- * Integrates 10-Area Grid, Supervised Regression, CSP/Hill Climbing Scheduler,
- * Complete Historical EDA & Interactive Scenario Simulator.
- */
 
-// ============================================================================
-// 1. GLOBAL STATE & CITY FEEDERS CONFIGURATION (10 CITY ZONES)
-// ============================================================================
+
+
+
+
+
+
+
+
 const CITY_AREAS = [
   { id: "F01_HOSP", name: "Jinnah Hospital", fullName: "Jinnah Postgraduate Medical Centre, Karachi", type: "Hospital", load: 120, exempt: true, maxOutage: 0, color: "#38bdf8", outageHours: 0, cost: 1000.0 },
   { id: "F02_IND", name: "SITE Industrial", fullName: "Sindh Industrial Trading Estate, Karachi", type: "Industrial", load: 450, exempt: false, maxOutage: 4, color: "#f43f5e", outageHours: 3, cost: 250.0 },
@@ -17,12 +17,22 @@ const CITY_AREAS = [
   { id: "F07_SUB_B", name: "Shah Faisal Colony", fullName: "Shah Faisal Colony, Karachi", type: "Suburban", load: 210, exempt: false, maxOutage: 4, color: "#ec4899", outageHours: 3, cost: 50.0 },
   { id: "F08_RUR", name: "Gadap", fullName: "Gadap Town, Karachi", type: "Rural", load: 180, exempt: false, maxOutage: 5, color: "#14b8a6", outageHours: 3, cost: 40.0 },
   { id: "F09_COMM_B", name: "Tariq Road", fullName: "Tariq Road and PECHS, Karachi", type: "Commercial", load: 260, exempt: false, maxOutage: 4, color: "#a855f7", outageHours: 3, cost: 150.0 },
-  { id: "F10_RES_C", name: "Clifton", fullName: "Clifton Cantonment locality, Karachi", type: "Residential", load: 220, exempt: false, maxOutage: 4, color: "#6366f1", outageHours: 2, cost: 70.0 }
+  { id: "F10_RES_C", name: "Clifton", fullName: "Clifton Cantonment locality, Karachi", type: "Residential", load: 220, exempt: false, maxOutage: 4, color: "#6366f1", outageHours: 2, cost: 70.0 },
+  { id: "F11_RES_D", name: "Malir", fullName: "Malir Town, Karachi", type: "Residential", load: 200, exempt: false, maxOutage: 4, color: "#0ea5e9", outageHours: 3, cost: 65.0 },
+  { id: "F12_COMM_C", name: "Korangi", fullName: "Korangi Industrial Area, Karachi", type: "Commercial", load: 275, exempt: false, maxOutage: 4, color: "#d946ef", outageHours: 3, cost: 140.0 },
+  { id: "F13_IND_B", name: "Bin Qasim", fullName: "Bin Qasim and Port Qasim, Karachi", type: "Industrial", load: 410, exempt: false, maxOutage: 4, color: "#ef4444", outageHours: 3, cost: 240.0 },
+  { id: "F14_RES_E", name: "Liaquatabad", fullName: "Liaquatabad Town, Karachi", type: "Residential", load: 235, exempt: false, maxOutage: 4, color: "#22c55e", outageHours: 3, cost: 68.0 },
+  { id: "F15_SUB_C", name: "Orangi Town", fullName: "Orangi Town, Karachi", type: "Suburban", load: 225, exempt: false, maxOutage: 4, color: "#eab308", outageHours: 3, cost: 55.0 },
+  { id: "F16_COMM_D", name: "Bahadurabad", fullName: "Bahadurabad and Nursery, Karachi", type: "Commercial", load: 250, exempt: false, maxOutage: 4, color: "#c026d3", outageHours: 3, cost: 130.0 },
+  { id: "F17_RUR_B", name: "Gharo", fullName: "Gharo and Thatta District", type: "Rural", load: 170, exempt: false, maxOutage: 5, color: "#64748b", outageHours: 3, cost: 35.0 },
+  { id: "F18_RES_F", name: "Landhi", fullName: "Landhi and Quaidabad, Karachi", type: "Residential", load: 215, exempt: false, maxOutage: 4, color: "#2563eb", outageHours: 3, cost: 62.0 },
+  { id: "F19_SUB_D", name: "Surjani Town", fullName: "Surjani Town and New Karachi, Karachi", type: "Suburban", load: 205, exempt: false, maxOutage: 4, color: "#f97316", outageHours: 3, cost: 52.0 },
+  { id: "F20_RES_G", name: "Scheme 33", fullName: "Scheme 33 and Gulzar-e-Hijri, Karachi", type: "Residential", load: 190, exempt: false, maxOutage: 4, color: "#06b6d4", outageHours: 3, cost: 58.0 }
 ];
 
 const HOURS_24 = ["12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM", "7 AM", "8 AM", "9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM", "3 PM", "4 PM", "5 PM", "6 PM", "7 PM", "8 PM", "9 PM", "10 PM", "11 PM"];
 
-// Populated from the trained forecasting API during initialization.
+
 let DEMANDS_24H = new Array(24).fill(0);
 let ACTUAL_DEMANDS_24H = new Array(24).fill(0);
 let PREDICTED_DEMANDS_24H = new Array(24).fill(0);
@@ -31,34 +41,44 @@ let CAPACITIES_24H = DEMANDS_24H.map(d => Math.round(d * 0.82));
 let SHORTFALLS_24H = DEMANDS_24H.map((d, i) => Math.max(0, d - CAPACITIES_24H[i]));
 let SCHEDULED_SHED_24H = null;
 
-// Precomputed Baseline Matrices (10 feeders x 24 hours)
+
 let activeScheduleMatrix = [
-  // F01 Hospital (100% immune)
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  // F02 Industrial
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  // F03 Commercial A
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
-  // F04 Residential A
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0],
-  // F05 Residential B
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
-  // F06 Suburban A
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-  // F07 Suburban B
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0],
-  // F08 Rural
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
-  // F09 Commercial B
+  
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
-  // F10 Residential C
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+  
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
 ];
 
-let currentAlgorithm = "csp"; // "csp", "hill_climbing", "genetic"
+let currentAlgorithm = "csp"; 
 let scheduleRequestId = 0;
 
-// Chart instances
+
 let demandChartInst = null;
 let edaTimeSeriesInst = null;
 let edaDiurnalInst = null;
@@ -86,7 +106,17 @@ const FEEDER_LOCATIONS = {
   F07_SUB_B: [24.8896, 67.1695],
   F08_RUR: [25.0610, 67.2480],
   F09_COMM_B: [24.8662, 67.0587],
-  F10_RES_C: [24.8138, 67.0300]
+  F10_RES_C: [24.8138, 67.0300],
+  F11_RES_D: [24.9008, 67.1927],
+  F12_COMM_C: [24.8200, 67.1300],
+  F13_IND_B: [24.7860, 67.3500],
+  F14_RES_E: [24.9080, 67.0500],
+  F15_SUB_C: [24.9470, 66.9900],
+  F16_COMM_D: [24.8800, 67.0740],
+  F17_RUR_B: [24.7400, 67.5800],
+  F18_RES_F: [24.8500, 67.1950],
+  F19_SUB_D: [25.0000, 67.0200],
+  F20_RES_G: [25.0200, 67.1050]
 };
 
 const FEEDER_LOCALITY_QUERIES = {
@@ -99,12 +129,22 @@ const FEEDER_LOCALITY_QUERIES = {
   F07_SUB_B: "Shah Faisal Colony, Karachi, Pakistan",
   F08_RUR: "Gadap Town, Karachi, Pakistan",
   F09_COMM_B: "PECHS, Karachi, Pakistan",
-  F10_RES_C: "Clifton, Karachi, Pakistan"
+  F10_RES_C: "Clifton, Karachi, Pakistan",
+  F11_RES_D: "Malir Town, Karachi, Pakistan",
+  F12_COMM_C: "Korangi Industrial Area, Karachi, Pakistan",
+  F13_IND_B: "Port Qasim, Karachi, Pakistan",
+  F14_RES_E: "Liaquatabad, Karachi, Pakistan",
+  F15_SUB_C: "Orangi Town, Karachi, Pakistan",
+  F16_COMM_D: "Bahadurabad, Karachi, Pakistan",
+  F17_RUR_B: "Gharo, Sindh, Pakistan",
+  F18_RES_F: "Landhi, Karachi, Pakistan",
+  F19_SUB_D: "Surjani Town, Karachi, Pakistan",
+  F20_RES_G: "Scheme 33, Karachi, Pakistan"
 };
 
-// ============================================================================
-// 2. INITIALIZATION ON DOM READY
-// ============================================================================
+
+
+
 document.addEventListener("DOMContentLoaded", () => {
   setupAdminLogin();
   if (localStorage.getItem("fairshed-sidebar-collapsed") === "true") {
@@ -119,7 +159,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateClock();
   setInterval(updateClock, 1000);
 
-  // Pre-load EDA charts in background
+  
   setTimeout(() => {
     initEDAData();
     initForecastChart();
@@ -298,12 +338,12 @@ function setupAdminLogin() {
     }, 3200);
   }
 
-  // Auto-complete intro animation after 2.6 seconds if not skipped
+  
   introTimer = setTimeout(() => {
     overlay.classList.add("intro-completed");
   }, 2600);
 
-  // Allow pressing Escape or Space to skip intro
+  
   window.addEventListener("keydown", (e) => {
     if (!overlay.classList.contains("hidden") && !overlay.classList.contains("intro-completed")) {
       if (e.key === "Escape" || e.key === " ") {
@@ -319,7 +359,7 @@ function setupAdminLogin() {
     })
     .catch(() => {
       if (window.location.protocol === "file:") {
-        // In local file mode, allow demo login directly
+        
       }
     });
 
@@ -338,7 +378,7 @@ function setupAdminLogin() {
       if (loginButtonText) loginButtonText.textContent = loading ? "Logging in..." : "Log in";
     };
 
-    // Local file preview fallback
+    
     if (window.location.protocol === "file:") {
       const userHandle = emailOrUser.split("@")[0].toLowerCase();
       if ((emailOrUser === "admin" || userHandle === "admin") && password === "admin123") {
@@ -394,7 +434,7 @@ function toggleSidebar() {
   }
 }
 
-// Update top header clock
+
 function updateClock() {
   const el = document.getElementById("currentTimeDisplay");
   if (!el) return;
@@ -403,22 +443,22 @@ function updateClock() {
   el.textContent = now.toLocaleDateString('en-US', options).replace(/,/g, '');
 }
 
-// ============================================================================
-// 3. TAB NAVIGATION (SEAMLESS SWITCHING)
-// ============================================================================
+
+
+
 function switchTab(tabId) {
-  // Hide all tab views
+  
   document.querySelectorAll(".tab-view").forEach(view => {
     view.classList.add("hidden");
   });
 
-  // Reveal target tab view
+  
   const target = document.getElementById(`view-${tabId}`);
   if (target) {
     target.classList.remove("hidden");
   }
 
-  // Update nav item highlighting
+  
   document.querySelectorAll(".nav-item").forEach(btn => {
     btn.classList.remove("nav-pill-active");
     btn.classList.add("text-slate-400");
@@ -429,10 +469,10 @@ function switchTab(tabId) {
     activeNav.classList.remove("text-slate-400");
   }
 
-  // Scroll to top
+  
   window.scrollTo({ top: 0, behavior: "smooth" });
 
-  // Tab-specific chart triggers
+  
   if (tabId === "eda") {
     setTimeout(renderEDACharts, 50);
   } else if (tabId === "forecast") {
@@ -448,9 +488,9 @@ function switchTab(tabId) {
   }
 }
 
-// ============================================================================
-// 4. TOP KPI SPARKLINES & MAIN DEMAND CHART
-// ============================================================================
+
+
+
 function initSparklines() {
   const createSpark = (id, data, color) => {
     const ctx = document.getElementById(id)?.getContext("2d");
@@ -581,9 +621,9 @@ function initDemandChart() {
   });
 }
 
-// ============================================================================
-// 5. CITY LOAD MAP & HEATMAP PREVIEW (10 FEEDERS)
-// ============================================================================
+
+
+
 async function loadLocalityBoundary(area) {
   if (cityMapBoundaryRequests.has(area.id)) return;
   const query = FEEDER_LOCALITY_QUERIES[area.id];
@@ -634,7 +674,7 @@ function renderCityMap() {
   const container = document.getElementById("cityMapContainer");
   if (!container) return;
 
-  // Calculate outage hours per feeder
+  
   CITY_AREAS.forEach((area, idx) => {
     area.outageHours = activeScheduleMatrix[idx].reduce((a, b) => a + b, 0);
   });
@@ -699,7 +739,7 @@ function renderCityMap() {
     }
   }, 0);
 
-  // Render Legend
+  
   const legendContainer = document.getElementById("mapLegendContainer");
   if (legendContainer) {
     legendContainer.innerHTML = CITY_AREAS.map((a) => `
@@ -756,7 +796,7 @@ function renderScheduleHeatmap() {
   container.innerHTML = html;
 }
 
-// Select algorithm on dashboard
+
 async function selectAlgorithm(algo) {
   currentAlgorithm = algo;
 
@@ -797,7 +837,7 @@ async function selectAlgorithm(algo) {
   await runLiveScheduler(algo);
 }
 
-// Area Details Modal
+
 function showAreaModal(areaId) {
   const area = CITY_AREAS.find((a) => a.id === areaId);
   if (!area) return;
@@ -862,9 +902,9 @@ function closeAreaModal() {
   document.getElementById("areaModal")?.classList.add("hidden");
 }
 
-// ============================================================================
-// 6. HISTORICAL DEMAND & SEASONAL EDA
-// ============================================================================
+
+
+
 function initEDAData() {
   renderEDACharts();
   document.getElementById("edaStartDate")?.addEventListener("change", loadEDAData);
@@ -968,7 +1008,7 @@ function clearEDADisplay() {
 }
 
 function renderEDACharts() {
-  // 1. Time Series Chart
+  
   const ctxTs = document.getElementById("edaTimeSeriesChart")?.getContext("2d");
   if (ctxTs && !edaTimeSeriesInst) {
     edaTimeSeriesInst = new Chart(ctxTs, {
@@ -998,7 +1038,7 @@ function renderEDACharts() {
     });
   }
 
-  // 2. Diurnal Peak Analysis Chart (0-23h)
+  
   const ctxDiurnal = document.getElementById("edaDiurnalChart")?.getContext("2d");
   if (ctxDiurnal && !edaDiurnalInst) {
     edaDiurnalInst = new Chart(ctxDiurnal, {
@@ -1046,7 +1086,7 @@ function renderEDACharts() {
     });
   }
 
-  // 3. Monthly Seasonality Chart
+  
   const ctxMonthly = document.getElementById("edaMonthlyChart")?.getContext("2d");
   if (ctxMonthly && !edaMonthlyInst) {
     edaMonthlyInst = new Chart(ctxMonthly, {
@@ -1081,9 +1121,9 @@ function renderEDACharts() {
   }
 }
 
-// ============================================================================
-// 7. SUPERVISED LEARNING: 7-DAY OUT-OF-SAMPLE BENCHMARK CHART
-// ============================================================================
+
+
+
 function initForecastChart() {
   renderForecastCharts();
 }
@@ -1092,7 +1132,7 @@ function renderForecastCharts() {
   const ctx = document.getElementById("forecastCompareChart")?.getContext("2d");
   if (!ctx || forecastCompareInst) return;
 
-  // 168 hours (7 days) realistic synthetic test series
+  
   const labels = [];
   const actual = [];
   const rf = [];
@@ -1132,9 +1172,9 @@ function renderForecastCharts() {
   });
 }
 
-// ============================================================================
-// 8. LIVE FAIR LOAD-SHEDDING SCHEDULER & POWER BALANCE CHARTS
-// ============================================================================
+
+
+
 function initLiveScheduler() {
   renderSchedulerCharts();
   loadMaintenanceTeamStatus();
@@ -1298,7 +1338,7 @@ async function completeMaintenanceTeam(teamId) {
   }
 }
 
-// 10. SEPARATE FEEDER CLUSTERING FEATURE
+
 async function loadFeederClusters() {
   const k = Number(document.getElementById("clusterCount")?.value || 4);
   const status = document.getElementById("clusterStatus");
@@ -1417,7 +1457,7 @@ async function assignMaintenanceTeam(complaintId) {
 }
 
 function renderSchedulerCharts() {
-  // 1. Power Balance Chart
+  
   const ctxPb = document.getElementById("schedPowerBalanceChart")?.getContext("2d");
   if (ctxPb && !schedPowerBalanceInst) {
     const hourlyShed = SCHEDULED_SHED_24H || calculateHourlyShedMW(activeScheduleMatrix);
@@ -1445,7 +1485,7 @@ function renderSchedulerCharts() {
     });
   }
 
-  // 2. Fairness Bar Chart
+  
   const ctxFair = document.getElementById("schedFairnessBarChart")?.getContext("2d");
   if (ctxFair && !schedFairnessBarInst) {
     const outageCounts = CITY_AREAS.map(a => a.outageHours);
@@ -1491,7 +1531,7 @@ function calculateHourlyShedMW(matrix) {
   return result;
 }
 
-// Client-Side Solver Engine (MRV Forward-Checking CSP & Hill Climbing)
+
 function solveScheduleLocal(algo = "csp", options = {}) {
   const isRamadan = options.isRamadan !== undefined ? options.isRamadan : true;
   const excludeHospitals = options.excludeHospitals !== undefined ? options.excludeHospitals : true;
@@ -1508,7 +1548,7 @@ function solveScheduleLocal(algo = "csp", options = {}) {
   const totalBase = CITY_AREAS.reduce((s, a) => s + a.load, 0);
 
   for (let h = 0; h < 24; h++) {
-    // Ramadan constraint
+    
     if (isRamadan && (h === 4 || h === 18 || h === 19)) {
       continue;
     }
@@ -1516,13 +1556,13 @@ function solveScheduleLocal(algo = "csp", options = {}) {
     const deficit = SHORTFALLS_24H[h];
     if (deficit <= 0) continue;
 
-    // Rank candidates by MRV / least current outage to equalize fairness
+    
     const candidates = [];
     for (let i = 0; i < numFeeders; i++) {
       if (excludeHospitals && CITY_AREAS[i].exempt) continue;
       if (dailyOutages[i] >= maxDailyQuota) continue;
 
-      // Check consecutive outage limit
+      
       if (h >= 1 && matrix[i][h - 1] === 1) {
         let cons = 1;
         if (h >= 2 && matrix[i][h - 2] === 1) cons = 2;
@@ -1532,7 +1572,7 @@ function solveScheduleLocal(algo = "csp", options = {}) {
       candidates.push(i);
     }
 
-    // Sort by: lowest cumulative outage (fairness), then highest base load (efficient coverage)
+    
     candidates.sort((a, b) => {
       if (dailyOutages[a] !== dailyOutages[b]) return dailyOutages[a] - dailyOutages[b];
       return CITY_AREAS[b].load - CITY_AREAS[a].load;
@@ -1549,7 +1589,7 @@ function solveScheduleLocal(algo = "csp", options = {}) {
 
   activeScheduleMatrix = matrix;
 
-  // Calculate Jain's Fairness Index
+  
   const nonCriticalOutages = [];
   for (let i = 0; i < numFeeders; i++) {
     CITY_AREAS[i].outageHours = dailyOutages[i];
@@ -1563,7 +1603,7 @@ function solveScheduleLocal(algo = "csp", options = {}) {
   const n = nonCriticalOutages.length;
   const jains = (sumX * sumX) / (n * sumSqX || 1);
 
-  // Std deviation
+  
   const mean = sumX / n;
   const variance = nonCriticalOutages.reduce((s, x) => s + (x - mean) ** 2, 0) / n;
   const std = Math.sqrt(variance);
@@ -1618,7 +1658,7 @@ async function runLiveScheduler(algoOverride = null) {
   const isRamadan = document.getElementById("chkRamadan")?.checked ?? true;
   const excludeHospitals = document.getElementById("chkHospital")?.checked ?? true;
 
-  // Try API first
+  
   let solved = null;
   let riskSummary = null;
   try {
@@ -1674,13 +1714,13 @@ async function runLiveScheduler(algoOverride = null) {
     });
   }
 
-  // Update Scheduler KPI Metrics
+  
   document.getElementById("schedJains").textContent = `${solved.jains.toFixed(3)} (${(solved.jains * 100).toFixed(1)}%)`;
   document.getElementById("schedStd").textContent = `${solved.std.toFixed(2)} Hours`;
   document.getElementById("schedSpread").textContent = `${solved.spread} Hour${solved.spread !== 1 ? 's' : ''}`;
   document.getElementById("schedViolations").textContent = "0 (100% Compliant)";
 
-  // Update Charts
+  
   if (schedPowerBalanceInst) {
     schedPowerBalanceInst.data.datasets[0].data = DEMANDS_24H;
     schedPowerBalanceInst.data.datasets[1].data = CAPACITIES_24H;
@@ -1694,12 +1734,12 @@ async function runLiveScheduler(algoOverride = null) {
     schedFairnessBarInst.update();
   }
 
-  // Update other views
+  
   renderCityMap();
   renderScheduleHeatmap();
   renderFullScheduleTable();
 
-  // Update dashboard fairness score
+  
   const fairnessEl = document.getElementById("fairnessScoreKpi");
   if (fairnessEl) {
     fairnessEl.textContent = `${(solved.jains * 100).toFixed(1)}%`;
@@ -1720,9 +1760,9 @@ async function runLiveScheduler(algoOverride = null) {
   }
 }
 
-// ============================================================================
-// 9. 24-HOUR DETAILED SCHEDULE TABLE & CSV EXPORT
-// ============================================================================
+
+
+
 function renderFullScheduleTable() {
   const container = document.getElementById("fullScheduleTableBody");
   if (!container) return;
@@ -1773,9 +1813,9 @@ function exportScheduleCSV() {
   document.body.removeChild(link);
 }
 
-// ============================================================================
-// 10. INTERACTIVE WHAT-IF SCENARIO SIMULATOR
-// ============================================================================
+
+
+
 async function updateScenarioPrediction() {
   const hour = Number(document.getElementById("simHour")?.value || 14);
   const temp = Number(document.getElementById("simTemp")?.value || 36);
@@ -1783,7 +1823,7 @@ async function updateScenarioPrediction() {
 
   const coolingDegrees = Math.max(0, temp - 22.0);
 
-  // Try API first
+  
   try {
     const res = await fetch("/api/predict-scenario", {
       method: "POST",
@@ -1797,11 +1837,11 @@ async function updateScenarioPrediction() {
       return;
     }
   } catch (err) {
-    // Client fallback formula
+    
   }
 
-  // Client-side trained regression formula approximation:
-  // Demand increases ~120 MW per cooling degree above 22C, plus diurnal peak component
+  
+  
   const diurnalFactor = 2800 * Math.sin((hour - 6) * Math.PI / 12);
   const coolingLoad = coolingDegrees * 125.0;
 
@@ -1812,11 +1852,11 @@ async function updateScenarioPrediction() {
   document.getElementById("predLinear").textContent = linearPred.toLocaleString() + " MW";
 }
 
-// ============================================================================
-// 11. GLOBAL EVENT LISTENERS & SEARCH FILTER
-// ============================================================================
+
+
+
 function setupEventListeners() {
-  // Theme Toggle
+  
   const themeToggle = document.getElementById("themeToggle");
   if (themeToggle) {
     themeToggle.addEventListener("change", (e) => {

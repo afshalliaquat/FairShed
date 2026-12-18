@@ -1,13 +1,3 @@
-"""Task 2 (Lab 3): Uninformed Searching Algorithms for Load-Shedding Sub-Grids.
-
-Implements pure Python uninformed search algorithms without external search libraries:
-1. Breadth-First Search (BFS): Minimal feeder disconnection count.
-2. Depth-First Search (DFS): Rapid feasible subset exploration.
-3. Uniform Cost Search (UCS / Dijkstra): Minimum socio-economic disruption cost.
-
-Applied to find the optimal set of feeder disconnect switches that satisfies the
-hourly MW deficit while strictly honoring hospital and Ramadan constraints.
-"""
 
 from collections import deque
 from dataclasses import dataclass

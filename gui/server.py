@@ -1,13 +1,3 @@
-"""FairShed Full-Featured Local Web Server.
-
-Serves the modern FairShed HTML5/Tailwind/Chart.js GUI using Python's built-in
-standard library HTTP server. Provides complete REST API endpoints powering:
-1. EDA & Time Series Filtering
-2. Next-Day Demand Forecasting (Random Forest, Linear Regression)
-3. Live Fair Load-Shedding Scheduler (CSP Backtracking, Hill Climbing, Genetic Algorithm)
-4. AI Syllabus Experiments (Search BFS/DFS/A*, K-Means)
-5. Interactive What-If Scenario Simulator
-"""
 
 import json
 import hashlib
@@ -24,7 +14,6 @@ from urllib.parse import urlparse
 import numpy as np
 import pandas as pd
 
-# Add project root to sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
@@ -48,7 +37,6 @@ DATA_PATH = BASE_DIR / "data" / "processed" / "energy_features.csv"
 MODELS_DIR = BASE_DIR / "models"
 PORT = 8000
 
-# Cache loaded data and models
 _CACHED_DF = None
 _CACHED_MODELS = {}
 _CACHED_PROBABILISTIC_MODEL: Optional[ProbabilisticShortfallModel] = None
@@ -178,7 +166,6 @@ def build_next_day_forecast():
 
 
 class FairShedHandler(SimpleHTTPRequestHandler):
-    """Custom request handler serving static files and complete simulation APIs."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(GUI_DIR), **kwargs)
@@ -277,7 +264,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
             self._send_json({"authenticated": self._is_authenticated()})
             return
 
-        # 1. API: Initial Application State
         if parsed.path == "/api/initial-data":
             df = get_cached_df()
             feeders = get_default_city_feeders()
@@ -306,7 +292,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
                 return
             shortfalls = probabilistic_forecast.expected_shortfall_mw
 
-            # Pre-compute initial CSP schedule
             area_demands = grid.calculate_hourly_area_demands(demands)
             csp_solver = FairLoadSheddingCSP(grid, shortfalls, area_demands)
             csp_res = csp_solver.solve()
@@ -355,7 +340,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
                 self._send_json({"error": str(error)}, status=503)
             return
 
-        # Serve static assets
         super().do_GET()
 
     def do_POST(self):
@@ -403,7 +387,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
             self.wfile.write(b'{"authenticated": false}')
             return
 
-        # Public customer complaints: no administrator login is required.
         if parsed.path == "/api/complaints":
             area_id = str(params.get("area_id", "") or "").strip()
             hour = int(params.get("hour", datetime.now().hour))
@@ -495,7 +478,7 @@ class FairShedHandler(SimpleHTTPRequestHandler):
             if not self._require_authentication():
                 return
             k = int(params.get("k", 4))
-            k = max(2, min(k, 10))
+            k = max(2, min(k, 20))
             clust = cluster_city_feeders(CityGridNetwork(), k_clusters=k, seed=42)
             profiles = []
             for row in clust.feeder_profiles_df.to_dict(orient="records"):
@@ -522,7 +505,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
         if parsed.path.startswith("/api/") and not self._require_authentication():
             return
 
-        # 2. API: EDA Filtering & Diurnal Analysis
         if parsed.path == "/api/eda":
             df = get_cached_df()
             start_date = params.get("startDate", "2024-01-01")
@@ -536,14 +518,11 @@ class FairShedHandler(SimpleHTTPRequestHandler):
                 self._send_json({"error": "No demand data found for the selected date range."}, status=404)
                 return
 
-            # Downsample for smooth charting if large
             step = max(1, len(filtered) // 400)
             chart_df = filtered.iloc[::step]
 
-            # Diurnal hourly profile
             diurnal = filtered.groupby("hour")["energy_consumption_mw"].agg(["mean", "min", "max", "std"]).reset_index()
 
-            # Monthly summary
             monthly = filtered.groupby("month")["energy_consumption_mw"].agg(["mean", "max"]).reset_index()
 
             data = {
@@ -577,7 +556,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
             self._send_json(data)
             return
 
-        # 3. API: Live Load-Shedding Scheduler
         if parsed.path == "/api/schedule":
             df = get_cached_df()
             sample_day = df.tail(24).copy().reset_index(drop=True)
@@ -671,7 +649,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
             self._send_json(data)
             return
 
-        # 4. API: Interactive Scenario Playground Predictions
         if parsed.path == "/api/predict-scenario":
             models_meta = get_cached_models()
             models_dict = models_meta.get("models", {})
@@ -732,7 +709,6 @@ class FairShedHandler(SimpleHTTPRequestHandler):
             self._send_json(data)
             return
 
-        # 5. API: AI Lab Experiments Runner
         if parsed.path == "/api/run-experiment":
             exp_type = params.get("type", "search")
             grid = CityGridNetwork()

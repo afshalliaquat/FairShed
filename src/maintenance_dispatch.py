@@ -1,4 +1,3 @@
-"""Small maintenance-team dispatch feature using UCS routing."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,6 +9,8 @@ from typing import Dict, Iterable, List, Optional, Tuple
 AREA_IDS = [
     "F01_HOSP", "F02_IND", "F03_COMM_A", "F04_RES_A", "F05_RES_B",
     "F06_SUB_A", "F07_SUB_B", "F08_RUR", "F09_COMM_B", "F10_RES_C",
+    "F11_RES_D", "F12_COMM_C", "F13_IND_B", "F14_RES_E", "F15_SUB_C",
+    "F16_COMM_D", "F17_RUR_B", "F18_RES_F", "F19_SUB_D", "F20_RES_G",
 ]
 
 TEAM_IDS = ("TEAM_A", "TEAM_B", "TEAM_C")
@@ -39,7 +40,6 @@ class ComplaintResult:
 
 
 class MaintenanceDispatchService:
-    """Tracks 3 demo teams and compares search algorithms on a fixed graph."""
 
     def __init__(self) -> None:
         self.teams: Dict[str, MaintenanceTeam] = {
@@ -50,12 +50,10 @@ class MaintenanceDispatchService:
         self.complaints: Dict[str, dict] = {}
         self._complaint_counter = 0
 
-        # Direct base-to-area travel times. Other area-to-area links form a
-        # small road graph, so routes are resolved with search rather than lookup.
         self.base_to_area_minutes = {
-            "TEAM_A": [8, 7, 8, 9, 10, 11, 12, 14, 9, 10],
-            "TEAM_B": [10, 9, 5, 6, 7, 8, 9, 11, 7, 8],
-            "TEAM_C": [12, 11, 10, 9, 8, 7, 6, 8, 12, 9],
+            "TEAM_A": [8, 7, 8, 9, 10, 11, 12, 14, 9, 10, 11, 12, 13, 10, 12, 11, 14, 12, 13, 11],
+            "TEAM_B": [10, 9, 5, 6, 7, 8, 9, 11, 7, 8, 10, 9, 12, 8, 11, 7, 13, 9, 10, 8],
+            "TEAM_C": [12, 11, 10, 9, 8, 7, 6, 8, 12, 9, 11, 10, 13, 9, 12, 8, 14, 10, 11, 9],
         }
 
     def _build_graph(self) -> Dict[str, List[Tuple[str, int]]]:
@@ -144,8 +142,6 @@ class MaintenanceDispatchService:
         graph = self._build_graph()
         start = team.base
 
-        # The demo graph has no real coordinates, so 0 is a safe admissible
-        # heuristic and produces the true minimum travel time.
         frontier: List[Tuple[int, int, str, List[str]]] = [(0, 0, start, [start])]
         visited: Dict[str, int] = {}
 

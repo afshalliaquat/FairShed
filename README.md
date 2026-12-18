@@ -35,16 +35,16 @@ The retained AI lab tasks from the syllabus are implemented **from scratch in pu
 | **Task 5 (Week 7 / Lab 6)** | **Local & Evolutionary Search** | [`src/local_evolutionary_search.py`](src/local_evolutionary_search.py) | **Steepest-Ascent Hill Climbing** (1-flip and 2-swap neighborhoods) and **Genetic Algorithm** (2-point crossover, bit-flip mutation, elitism). |
 | **Probabilistic scheduling** | **Bayesian Network & Markov Model** | [`src/probabilistic_scheduler.py`](src/probabilistic_scheduler.py) | Discrete shortfall-state transition priors updated by Bayesian evidence; expected shortfall feeds the existing scheduler engines. |
 | **Task 7 (Week 10 / Lab 9)** | **Supervised Learning** | [`src/models.py`](src/models.py) | Scikit-learn **Linear Regression** and **Random Forest Regressor** for next-day demand prediction. |
-| **Task 8 (Week 12 / Lab 10)** | **Unsupervised Learning** | [`src/unsupervised_learning.py`](src/unsupervised_learning.py) | Pure NumPy **K-Means Clustering (Lloyd's Algorithm + K-Means++ init)** grouping city sectors into Critical, Heavy Industrial, Urban Commercial, and Flexible Agricultural archetypes. |
+| **Task 8 (Week 12 / Lab 10)** | **Unsupervised Learning** | [`src/unsupervised_learning.py`](src/unsupervised_learning.py) | Pure NumPy **K-Means Clustering (Lloyd's Algorithm + K-Means++ init)** groups the 19 non-critical feeders by load, disruption cost, outage quota, and priority; the hospital feeder is excluded. |
 
 ---
 
 ## 🏙️ 3. City Sector Feeders & Hard Constraints
 
-The urban distribution network models 10 heterogeneous distribution zones ($2^{240}$ possible schedule combinations):
+The urban distribution network models 20 heterogeneous distribution zones:
 
 ```text
-City Distribution Grid (Total Base Load ~ 2,670 MW | 10 Sectors)
+City Distribution Grid (20 Sectors)
 ├── [F01_HOSP]   Allama Iqbal Medical / Jinnah Hospital Feeder (120 MW)  --> CRITICAL EXEMPT (0h Outage)
 ├── [F02_IND]    Kot Lakhpat / SITE Industrial Zone            (450 MW)  --> Max 4h / Disruption Cost 350
 ├── [F03_COMM_A] Gulberg / Saddar Commercial District          (380 MW)  --> Max 4h / Disruption Cost 250
@@ -127,17 +127,12 @@ Next-day hourly electricity demand is predicted using feature engineering that e
 
 ### 1. Set Up Environment
 ```bash
-# Clone repository
 git clone https://github.com/your-username/AI-Energy-Forecasting.git
 cd AI-Energy-Forecasting
 
-# Activate virtual environment
-# Windows:
 .\venv\Scripts\activate
-# Linux / macOS:
 source venv/bin/activate
 
-# Install dependencies
 pip install -r requirements.txt
 ```
 
@@ -179,7 +174,7 @@ AI-Energy-Forecasting/
 ├── reports/figures/                # Publication-grade Matplotlib output figures
 ├── src/
 │   ├── __init__.py
-│   ├── city_grid.py                # 10 City Feeder definitions & generation shortfall model
+│   ├── city_grid.py                # 20 City Feeder definitions & generation shortfall model
 │   ├── agent_environment.py        # Task 1: PEAS & 4 Agent Architectures (Reflex, Model, Goal, Utility)
 │   ├── uninformed_search.py        # Task 2: BFS, DFS, and Uniform Cost Search (from scratch)
 │   ├── informed_search.py          # Task 3: Greedy Best-First and A* Search (from scratch)

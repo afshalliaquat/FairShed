@@ -1,10 +1,3 @@
-"""Task 3 (Lab 4): Informed (Heuristic) Searching Algorithms.
-
-Implements pure Python heuristic search algorithms without external search libraries:
-1. Greedy Best-First Search: Guided solely by heuristic distance to goal h(n).
-2. A* Search (A-Star): Guided by evaluation function f(n) = g(n) + h(n) with
-   admissible & consistent heuristic, proving optimal feeder shedding selection.
-"""
 
 import heapq
 from typing import Dict, List, Tuple
@@ -20,15 +13,10 @@ def greedy_best_first_search_shedding(
     area_demands: Dict[str, float],
     is_ramadan: bool = True,
 ) -> SearchResult:
-    """Greedy Best-First Search: Prioritizes states minimizing heuristic distance to goal:
-
-    h(n) = max(0, target_shortfall_mw - current_shed_mw)
-    """
     if target_shortfall_mw <= 0.0:
         return SearchResult("Greedy Best-First", 0.0, [], 0.0, 0.0, 0.0, 0, True)
 
     eligible = _get_eligible_feeders(grid, hour, is_ramadan)
-    # PQ tuple: (heuristic_h, counter, idx, current_mw, tuple_of_shed_ids, cost)
     pq: List[Tuple[float, int, int, float, Tuple[str, ...], float]] = []
     counter = 0
 
@@ -65,7 +53,6 @@ def greedy_best_first_search_shedding(
         feeder = eligible[idx]
         feeder_load = area_demands.get(feeder.area_id, feeder.base_load_mw)
 
-        # Child 1: Shed this feeder
         new_mw = current_mw + feeder_load
         h1 = max(0.0, target_shortfall_mw - new_mw)
         counter += 1
@@ -81,7 +68,6 @@ def greedy_best_first_search_shedding(
             ),
         )
 
-        # Child 2: Keep powered
         h2 = max(0.0, target_shortfall_mw - current_mw)
         counter += 1
         heapq.heappush(pq, (h2, counter, idx + 1, current_mw, shed_ids, current_cost))
@@ -96,20 +82,11 @@ def a_star_search_shedding(
     area_demands: Dict[str, float],
     is_ramadan: bool = True,
 ) -> SearchResult:
-    """A* Search: Evaluates nodes using f(n) = g(n) + h(n).
-
-    g(n) = Accumulated socio-economic disruption cost.
-    h(n) = Admissible heuristic: Remaining deficit * min_cost_per_mw among remaining feeders.
-           Since min_cost_per_mw <= actual_cost_per_mw for every combination, h(n) is
-           strictly admissible (never overestimates the true remaining cost) and monotonic/consistent.
-    Guarantees optimal solution with minimal node expansions.
-    """
     if target_shortfall_mw <= 0.0:
         return SearchResult("A* Search", 0.0, [], 0.0, 0.0, 0.0, 0, True)
 
     eligible = _get_eligible_feeders(grid, hour, is_ramadan)
 
-    # Calculate min unit cost across all eligible feeders for admissibility
     unit_costs = [
         f.disruption_cost_per_hour / max(1.0, area_demands.get(f.area_id, f.base_load_mw))
         for f in eligible
@@ -119,7 +96,6 @@ def a_star_search_shedding(
     def compute_admissible_heuristic(remaining_shortfall: float) -> float:
         return max(0.0, remaining_shortfall) * min_unit_cost
 
-    # PQ tuple: (f_score, counter, g_cost, idx, current_mw, tuple_of_shed_ids)
     pq: List[Tuple[float, int, float, int, float, Tuple[str, ...]]] = []
     counter = 0
 
@@ -156,7 +132,6 @@ def a_star_search_shedding(
         feeder = eligible[idx]
         feeder_load = area_demands.get(feeder.area_id, feeder.base_load_mw)
 
-        # Child 1: Shed feeder
         new_g1 = g_cost + feeder.disruption_cost_per_hour
         new_mw1 = current_mw + feeder_load
         h1 = compute_admissible_heuristic(target_shortfall_mw - new_mw1)
@@ -173,7 +148,6 @@ def a_star_search_shedding(
             ),
         )
 
-        # Child 2: Keep powered
         new_g2 = g_cost
         h2 = compute_admissible_heuristic(target_shortfall_mw - current_mw)
         counter += 1

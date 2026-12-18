@@ -1,4 +1,3 @@
-"""Tests for modeling and train/test splitting."""
 
 import numpy as np
 import pandas as pd
@@ -12,7 +11,6 @@ from src.models import (
 
 
 def test_chronological_split_prevents_leakage():
-    # 100 rows ordered in time
     dates = pd.date_range("2024-01-01", periods=100, freq="h")
     df = pd.DataFrame(
         {
@@ -28,7 +26,6 @@ def test_chronological_split_prevents_leakage():
 
     assert len(X_train) == 80
     assert len(X_test) == 20
-    # Crucial time-series check: Train end strictly precedes test start
     assert ts_train.max() < ts_test.min()
 
 
@@ -52,7 +49,6 @@ def test_linear_regression_and_random_forest_fit_predict(tmp_path):
     rf_preds = rf_model.predict(X)
     assert len(rf_preds) == n
 
-    # Test save and reload
     models_dict = {"linear_regression_model": lr_model, "random_forest_model": rf_model}
     save_models(models_dict, feature_cols=list(X.columns), output_dir=tmp_path)
 

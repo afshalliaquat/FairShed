@@ -1,4 +1,3 @@
-"""Tests for model evaluation metrics and feature importance utilities."""
 
 import numpy as np
 import pandas as pd
@@ -18,11 +17,8 @@ def test_calculate_metrics():
     assert "R2_Score" in metrics
     assert "MBE" in metrics
 
-    # MAE should be 10.0
     assert np.isclose(metrics["MAE"], 10.0)
-    # RMSE should be 10.0
     assert np.isclose(metrics["RMSE"], 10.0)
-    # MBE should be 0.0 ((+10 -10 +10 -10) / 4)
     assert np.isclose(metrics["MBE"], 0.0)
 
 
@@ -38,11 +34,10 @@ def test_evaluate_all_models():
     assert isinstance(summary_df, pd.DataFrame)
     assert len(summary_df) == 1
     assert "linear_model" in preds_dict
-    assert summary_df.loc[0, "MAE"] < 0.01  # Perfect fit
+    assert summary_df.loc[0, "MAE"] < 0.01
 
 
 def test_extract_feature_importances_fallback():
-    # If a model doesn't have feature_importances_, should return empty DataFrame gracefully
     dummy_model = object()
     fi_df = extract_feature_importances(dummy_model, ["feat_a", "feat_b"])
     assert isinstance(fi_df, pd.DataFrame)

@@ -1,4 +1,3 @@
-"""Tests for data loading and synthetic generation."""
 
 import pandas as pd
 from src.data_loader import generate_synthetic_energy_data, load_or_create_dataset
@@ -12,13 +11,12 @@ def test_generate_synthetic_energy_data_structure():
     )
 
     assert isinstance(df, pd.DataFrame)
-    expected_rows = 7 * 24  # 7 days of hourly data
+    expected_rows = 7 * 24
     assert len(df) == expected_rows
 
     expected_columns = {"timestamp", "energy_consumption_mw", "temperature_c", "data_source"}
     assert expected_columns.issubset(set(df.columns))
 
-    # Energy consumption should be strictly positive and realistic
     assert (df["energy_consumption_mw"] > 0).all()
     assert df["energy_consumption_mw"].mean() > 5000.0
 

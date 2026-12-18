@@ -1,13 +1,3 @@
-"""Fairness metrics and evaluation analytics for the Load-Shedding Scheduler.
-
-Calculates:
-1. Jain's Fairness Index: J(x) = (sum x_i)^2 / (n * sum x_i^2)
-2. Outage Standard Deviation and Variance
-3. Max-Min Outage Spread
-4. Gini Coefficient of load-shedding distribution
-5. Shortfall Coverage & Over-shedding percentages
-6. Hard constraint compliance audit
-"""
 
 from dataclasses import dataclass
 from typing import Any, Dict, List
@@ -18,14 +8,13 @@ from src.city_grid import FeederArea
 
 @dataclass
 class ScheduleFairnessReport:
-    """Comprehensive fairness and reliability metrics report."""
 
     algorithm_name: str
     total_shortfall_mwh: float
     total_shed_mwh: float
     shortfall_fulfillment_pct: float
     overshed_mwh: float
-    jains_fairness_index: float  # Range: [1/n, 1.0]
+    jains_fairness_index: float
     outage_std_hours: float
     outage_variance_hours: float
     max_outage_hours: int
@@ -54,16 +43,11 @@ class ScheduleFairnessReport:
 
 
 def compute_jains_fairness_index(values: List[float]) -> float:
-    """Calculates Jain's Fairness Index: J(x) = (sum x_i)^2 / (n * sum x_i^2).
-
-    Returns 1.0 if perfectly equal; returns 1/n in extreme unfairness.
-    """
     arr = np.array(values, dtype=float)
     n = len(arr)
     if n == 0:
         return 1.0
 
-    # If all values are 0, distribution is trivially fair
     sum_val = float(np.sum(arr))
     if sum_val == 0.0:
         return 1.0
@@ -77,12 +61,10 @@ def compute_jains_fairness_index(values: List[float]) -> float:
 
 
 def compute_gini_coefficient(values: List[float]) -> float:
-    """Calculates Gini coefficient of inequality: 0 = perfect equality, 1 = complete inequality."""
     arr = np.array(values, dtype=float)
     if len(arr) == 0 or np.sum(arr) == 0.0:
         return 0.0
 
-    # Sort ascending
     sorted_arr = np.sort(arr)
     n = len(sorted_arr)
     index = np.arange(1, n + 1)
@@ -99,10 +81,8 @@ def evaluate_schedule_fairness(
     is_ramadan: bool = True,
     max_consecutive_allowed: int = 2,
 ) -> ScheduleFairnessReport:
-    """Computes comprehensive fairness, reliability, and constraint adherence metrics."""
     n_feeders, hours = schedule_matrix.shape
 
-    # 1. Energy Metrics (MWh)
     hourly_shed = np.zeros(hours)
     for h in range(hours):
         hourly_shed[h] = sum(
@@ -117,7 +97,6 @@ def evaluate_schedule_fairness(
     coverage_pct = (effective_covered / total_shortfall * 100.0) if total_shortfall > 0 else 100.0
     overshed = max(0.0, total_shed - effective_covered)
 
-    # 2. Outage Distribution among non-critical feeders
     non_critical_outages = []
     hospital_shed_h = 0
     ramadan_violations = 0
@@ -131,13 +110,11 @@ def evaluate_schedule_fairness(
         else:
             non_critical_outages.append(outage_count)
 
-        # Check Ramadan violations
         if is_ramadan:
             for h in (4, 18, 19):
                 if schedule_matrix[i, h] == 1:
                     ramadan_violations += 1
 
-        # Check consecutive violations
         consec = 0
         for h in range(hours):
             if schedule_matrix[i, h] == 1:
@@ -147,7 +124,6 @@ def evaluate_schedule_fairness(
             else:
                 consec = 0
 
-    # Fairness calculations on non-critical pool
     jains = compute_jains_fairness_index([float(x) for x in non_critical_outages])
     std_h = float(np.std(non_critical_outages)) if non_critical_outages else 0.0
     var_h = float(np.var(non_critical_outages)) if non_critical_outages else 0.0

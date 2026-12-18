@@ -1,13 +1,3 @@
-"""Task 5 (Lab 6): Local Search (Hill Climbing) & Evolutionary (Genetic) Algorithms.
-
-Implements optimization schedulers from scratch without external optimization libraries:
-1. Steepest-Ascent Hill Climbing with neighborhood evaluation (flips & swaps).
-2. Simulated Annealing with geometric temperature cooling schedule.
-3. Genetic Algorithm (Evolutionary Search):
-   - Chromosome: Binary schedule matrix (Feeders x 24 hours)
-   - Multi-objective fitness (shortfall coverage + Jain's fairness + zero constraint violations)
-   - Tournament selection, 2-point crossover, bit-flip mutation, and elitism.
-"""
 
 from dataclasses import dataclass
 import time
@@ -19,11 +9,10 @@ from src.city_grid import CityGridNetwork
 
 @dataclass
 class OptimizationResult:
-    """Contains diagnostics and metrics from local or evolutionary search."""
 
     algorithm_name: str
-    best_schedule: np.ndarray  # Shape (n_feeders, 24)
-    best_score: float  # Lower is better for loss, higher is better for fitness
+    best_schedule: np.ndarray
+    best_score: float
     hourly_shed_mw: np.ndarray
     area_outage_hours: Dict[str, int]
     iterations: int
@@ -33,7 +22,6 @@ class OptimizationResult:
 
 
 class ScheduleEvaluator:
-    """Computes penalty-augmented loss function for any 24h schedule matrix."""
 
     def __init__(
         self,
@@ -58,18 +46,15 @@ class ScheduleEvaluator:
         self.max_consecutive = max_consecutive
         self.is_ramadan = is_ramadan
 
-        # Weights
         self.w_shortfall = w_shortfall
         self.w_fairness = w_fairness
         self.w_overshed = w_overshed
         self.w_violation = w_violation
 
     def evaluate(self, schedule: np.ndarray) -> Tuple[float, List[str]]:
-        """Evaluates schedule loss (lower is better) and lists violations."""
         loss = 0.0
         violations: List[str] = []
 
-        # 1. Hospital Exemption (Extreme Penalty)
         for i, f in enumerate(self.feeders):
             if f.is_critical_exempt:
                 bad_hours = np.where(schedule[i, :] == 1)[0]
@@ -77,7 +62,6 @@ class ScheduleEvaluator:
                     loss += len(bad_hours) * self.w_violation * 2.0
                     violations.append(f"Hospital '{f.name}' shed at {list(bad_hours)}")
 
-        # 2. Ramadan Protected Hours (Iftar: 18, 19; Sehri: 4)
         if self.is_ramadan:
             for i, f in enumerate(self.feeders):
                 for h in (4, 18, 19):
@@ -85,7 +69,6 @@ class ScheduleEvaluator:
                         loss += self.w_violation
                         violations.append(f"Feeder '{f.name}' shed during Iftar/Sehri at hour {h:02d}:00")
 
-        # 3. Max Daily Outage Limit
         outage_counts = []
         for i, f in enumerate(self.feeders):
             total_h = int(np.sum(schedule[i, :]))
@@ -97,7 +80,6 @@ class ScheduleEvaluator:
                     loss += excess * self.w_violation * 0.5
                     violations.append(f"Feeder '{f.name}' exceeded daily quota ({total_h}h > {limit}h)")
 
-        # 4. Max Consecutive Outage Limit
         for i, f in enumerate(self.feeders):
             consec = 0
             for h in range(self.hours):
@@ -109,7 +91,6 @@ class ScheduleEvaluator:
                 else:
                     consec = 0
 
-        # 5. Hourly Shortfall Satisfaction & Overshedding
         for h in range(self.hours):
             req = self.shortfall[h]
             shed_mw = sum(
@@ -123,7 +104,6 @@ class ScheduleEvaluator:
                 overshed = shed_mw - req
                 loss += overshed * self.w_overshed
 
-        # 6. Fairness Variance among non-critical areas
         if outage_counts:
             var_outage = float(np.var(outage_counts))
             loss += var_outage * self.w_fairness
@@ -132,14 +112,12 @@ class ScheduleEvaluator:
 
 
 class HillClimbingScheduler:
-    """Hill Climbing optimizer for fair load-shedding scheduling."""
 
     def __init__(self, evaluator: ScheduleEvaluator, seed: int = 42):
         self.evaluator = evaluator
         self.rng = np.random.default_rng(seed)
 
     def generate_initial_schedule(self) -> np.ndarray:
-        """Constructs a smart initial schedule meeting basic constraints."""
         n_feeders = self.evaluator.n_feeders
         hours = self.evaluator.hours
         schedule = np.zeros((n_feeders, hours), dtype=int)
@@ -149,14 +127,12 @@ class HillClimbingScheduler:
             if not f.is_critical_exempt
         ]
 
-        # Greedy pass to cover shortfall
         cumulative_h = np.zeros(n_feeders, dtype=int)
         for h in range(hours):
             req = self.evaluator.shortfall[h]
             if req <= 10.0 or (self.evaluator.is_ramadan and h in (4, 18, 19)):
                 continue
 
-            # Sort non-critical by cumulative hours
             sorted_candidates = sorted(non_critical, key=lambda idx: cumulative_h[idx])
             shed_so_far = 0.0
 
@@ -175,7 +151,6 @@ class HillClimbingScheduler:
         max_iterations: int = 150,
         neighborhood_sample_size: int = 40,
     ) -> OptimizationResult:
-        """Steepest-Ascent Hill Climbing with sampled neighborhood moves."""
         start_time = time.perf_counter()
         current = self.generate_initial_schedule()
         current_loss, _ = self.evaluator.evaluate(current)
@@ -188,13 +163,11 @@ class HillClimbingScheduler:
             best_neighbor = None
             best_neighbor_loss = current_loss
 
-            # Sample neighborhood moves: 1-bit flips & 2-feeder swaps at an hour
             for _ in range(neighborhood_sample_size):
                 neighbor = current.copy()
                 move_type = self.rng.choice(["flip", "swap"])
 
                 if move_type == "flip":
-                    # Pick random non-critical feeder and random hour
                     f_idx = self.rng.choice([i for i, f in enumerate(self.evaluator.feeders) if not f.is_critical_exempt])
                     h = self.rng.integers(0, hours)
                     if self.evaluator.is_ramadan and h in (4, 18, 19):
@@ -202,7 +175,6 @@ class HillClimbingScheduler:
                     neighbor[f_idx, h] = 1 - neighbor[f_idx, h]
 
                 elif move_type == "swap":
-                    # Swap shedding state of two non-critical feeders at hour h
                     h = self.rng.integers(0, hours)
                     if self.evaluator.is_ramadan and h in (4, 18, 19):
                         continue
@@ -216,7 +188,6 @@ class HillClimbingScheduler:
                     best_neighbor_loss = loss
                     best_neighbor = neighbor
 
-            # If no strictly better neighbor found, reached local minimum!
             if best_neighbor is None or best_neighbor_loss >= current_loss:
                 break
 
@@ -227,7 +198,6 @@ class HillClimbingScheduler:
         runtime = time.perf_counter() - start_time
         final_loss, final_violations = self.evaluator.evaluate(current)
 
-        # Compute hourly shed MW
         hourly_shed = np.zeros(hours)
         for h in range(hours):
             hourly_shed[h] = sum(
@@ -253,7 +223,6 @@ class HillClimbingScheduler:
         )
 
 class GeneticAlgorithmScheduler:
-    """Evolutionary Search (Genetic Algorithm) for multi-objective fair load-shedding."""
 
     def __init__(
         self,
@@ -272,7 +241,6 @@ class GeneticAlgorithmScheduler:
         self.rng = np.random.default_rng(seed)
 
     def _init_population(self) -> List[np.ndarray]:
-        """Creates diverse initial chromosomes respecting hospital exemption."""
         pop = []
         n_feeders = self.evaluator.n_feeders
         hours = self.evaluator.hours
@@ -280,12 +248,10 @@ class GeneticAlgorithmScheduler:
         for _ in range(self.pop_size):
             chrom = self.rng.integers(0, 2, size=(n_feeders, hours))
 
-            # Strictly enforce zero on hospitals
             for i, f in enumerate(self.evaluator.feeders):
                 if f.is_critical_exempt:
                     chrom[i, :] = 0
 
-            # Strictly enforce zero on Iftar/Sehri
             if self.evaluator.is_ramadan:
                 chrom[:, 4] = 0
                 chrom[:, 18] = 0
@@ -296,13 +262,11 @@ class GeneticAlgorithmScheduler:
         return pop
 
     def _tournament_select(self, pop: List[np.ndarray], fitnesses: List[float], k: int = 3) -> np.ndarray:
-        """Selects parent using tournament selection."""
         candidates = self.rng.choice(len(pop), size=k, replace=False)
         best_idx = max(candidates, key=lambda idx: fitnesses[idx])
         return pop[best_idx].copy()
 
     def _crossover(self, parent1: np.ndarray, parent2: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """Two-point temporal crossover exchanging schedule blocks."""
         if self.rng.random() > self.crossover_rate:
             return parent1.copy(), parent2.copy()
 
@@ -318,7 +282,6 @@ class GeneticAlgorithmScheduler:
         return child1, child2
 
     def _mutate(self, chromosome: np.ndarray) -> np.ndarray:
-        """Uniform bit-flip mutation respecting hard exemptions."""
         n_feeders, hours = chromosome.shape
         mutated = chromosome.copy()
 
@@ -334,7 +297,6 @@ class GeneticAlgorithmScheduler:
         return mutated
 
     def solve(self, generations: int = 40) -> OptimizationResult:
-        """Runs the evolutionary search cycle."""
         start_time = time.perf_counter()
         pop = self._init_population()
 
@@ -346,7 +308,6 @@ class GeneticAlgorithmScheduler:
             losses = [self.evaluator.evaluate(ind)[0] for ind in pop]
             fitnesses = [1.0 / (1.0 + (loss / 1000.0)) for loss in losses]
 
-            # Track global best
             min_loss_idx = int(np.argmin(losses))
             if losses[min_loss_idx] < best_loss:
                 best_loss = losses[min_loss_idx]
@@ -354,11 +315,9 @@ class GeneticAlgorithmScheduler:
 
             history.append(best_loss)
 
-            # Sort population for elitism
             sorted_indices = np.argsort(fitnesses)[::-1]
             new_pop = [pop[idx].copy() for idx in sorted_indices[: self.elitism_count]]
 
-            # Breed next generation
             while len(new_pop) < self.pop_size:
                 p1 = self._tournament_select(pop, fitnesses)
                 p2 = self._tournament_select(pop, fitnesses)
@@ -372,7 +331,6 @@ class GeneticAlgorithmScheduler:
         runtime = time.perf_counter() - start_time
         final_loss, violations = self.evaluator.evaluate(best_chrom)
 
-        # Compute hourly shed MW
         hourly_shed = np.zeros(self.evaluator.hours)
         for h in range(self.evaluator.hours):
             hourly_shed[h] = sum(

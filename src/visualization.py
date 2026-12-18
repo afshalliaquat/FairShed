@@ -1,23 +1,14 @@
-"""Visualization module for the Fair Load-Shedding Scheduler.
-
-Generates publication-quality charts using Matplotlib:
-1. Fairness Bar Chart: Outage hours per city area (highlighting hospital exemption & equality).
-2. 24-Hour Load-Shedding Heatmap: Feeder vs Hour matrix showing power status.
-3. Grid Shortfall Dispatch Curve: Hourly Demand vs Available Generation vs Load Shed.
-4. Algorithm Benchmark Comparison: Jain's Fairness Index & Shortfall Fulfillment.
-"""
 
 import os
 from pathlib import Path
 from typing import Dict, List, Optional
 
-# Ensure matplotlib uses a local writable cache dir in sandbox
 _CACHE_DIR = Path(__file__).resolve().parent.parent / ".matplotlib_cache"
 _CACHE_DIR.mkdir(parents=True, exist_ok=True)
 os.environ["MPLCONFIGDIR"] = str(_CACHE_DIR)
 
 import matplotlib
-matplotlib.use("Agg")  # Non-interactive backend for headless figure generation
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -32,7 +23,6 @@ def plot_fairness_outage_chart(
     feeders: List[FeederArea],
     save_path: Optional[Path] = None,
 ) -> Path:
-    """Plots grouped bar chart of outage hours per feeder across scheduling algorithms."""
     if save_path is None:
         save_path = FIGURES_DIR / "fairness_outage_chart.png"
 
@@ -61,7 +51,6 @@ def plot_fairness_outage_chart(
             edgecolor="black",
             linewidth=0.8,
         )
-        # Add numerical labels on top of bars
         for bar in bars:
             height = bar.get_height()
             if height > 0:
@@ -76,7 +65,6 @@ def plot_fairness_outage_chart(
                     fontweight="bold",
                 )
 
-    # Highlight hospital zone
     for i, f in enumerate(feeders):
         if f.is_critical_exempt:
             ax.axvspan(i - 0.45, i + 0.45, color="lightgreen", alpha=0.25, label="Hospital Exempt (0h)" if i == 0 else "")
@@ -100,13 +88,12 @@ def plot_load_shedding_heatmap(
     algorithm_name: str,
     save_path: Optional[Path] = None,
 ) -> Path:
-    """Renders a 24-hour binary schedule matrix heatmap (Feeder vs Hour)."""
     if save_path is None:
         save_path = FIGURES_DIR / "load_shedding_heatmap.png"
 
     fig, ax = plt.subplots(figsize=(13, 6))
 
-    cmap = matplotlib.colors.ListedColormap(["#2ca02c", "#d62728"])  # Green=Power ON, Red=Shed
+    cmap = matplotlib.colors.ListedColormap(["#2ca02c", "#d62728"])
     bounds = [-0.5, 0.5, 1.5]
     norm = matplotlib.colors.BoundaryNorm(bounds, cmap.N)
 
@@ -120,14 +107,12 @@ def plot_load_shedding_heatmap(
     ax.set_xticks(np.arange(24))
     ax.set_xticklabels(hours_labels, rotation=45, ha="right", fontsize=8)
 
-    # Highlight Iftar (18, 19) and Sehri (4) columns
     ax.axvspan(3.5, 4.5, color="gold", alpha=0.35, label="Protected Sehri (04:00)")
     ax.axvspan(17.5, 19.5, color="cyan", alpha=0.35, label="Protected Iftar (18:00-19:00)")
 
     ax.set_title(f"24-Hour Load-Shedding Matrix ({algorithm_name})", fontsize=13, fontweight="bold", pad=12)
     ax.set_xlabel("Hour of the Day", fontsize=11, fontweight="bold")
 
-    # Legend for heatmap cells
     cbar = fig.colorbar(cax, ticks=[0, 1], orientation="horizontal", pad=0.18, shrink=0.4)
     cbar.ax.set_xticklabels(["Power ON (Energized)", "Load Shed (Blackout)"], fontweight="bold")
 
@@ -147,7 +132,6 @@ def plot_demand_shortfall_dispatch(
     shed_mw: np.ndarray,
     save_path: Optional[Path] = None,
 ) -> Path:
-    """Plots 24-hour demand vs generation capacity vs load shed."""
     if save_path is None:
         save_path = FIGURES_DIR / "demand_shortfall_dispatch.png"
 
@@ -155,7 +139,6 @@ def plot_demand_shortfall_dispatch(
 
     hours = np.arange(len(demand_mw))
 
-    # Top plot: Demand and Available Generation
     ax1.plot(hours, demand_mw, label="Forecast Demand (MW)", color="#1f77b4", linewidth=2.5, marker="o")
     ax1.plot(hours, capacity_mw, label="Available Generation Capacity (MW)", color="#2ca02c", linewidth=2.0, linestyle="--")
     ax1.fill_between(
@@ -172,7 +155,6 @@ def plot_demand_shortfall_dispatch(
     ax1.legend(loc="upper left", frameon=True)
     ax1.grid(True, linestyle=":", alpha=0.6)
 
-    # Bottom plot: Shortfall vs Actual MW Shed
     ax2.bar(hours - 0.15, shortfall_mw, width=0.3, label="Required Shortfall (MW)", color="salmon", edgecolor="red")
     ax2.bar(hours + 0.15, shed_mw, width=0.3, label="Scheduled Shed Load (MW)", color="mediumseagreen", edgecolor="green")
     ax2.set_xlabel("Hour of the Day", fontsize=10, fontweight="bold")

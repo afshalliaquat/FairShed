@@ -1,14 +1,3 @@
-"""AI Lab Showcase Runner for the retained syllabus tasks.
-
-Demonstrates the retained lab tasks without advanced library usage:
-- Task 1: Types of Agents, Environments to implement (PEAS & 4 Agent Classes)
-- Task 2 (Lab 3): Uninformed Searching Algorithms (BFS, DFS, UCS)
-- Task 3 (Lab 4): Informed Searching Algorithms (Greedy Best-First, A*)
-- Task 4 (Lab 5): Constraint Satisfaction Problems (CSP Backtracking with MRV)
-- Task 5 (Lab 6): Local (Hill Climbing) & Evolutionary (Genetic Algorithm) Search
-- Task 7 (Lab 9): Supervised Learning (Linear Regression & Random Forest)
-- Task 8 (Lab 10): Unsupervised Learning (Scratch K-Means Feeder Profiling)
-"""
 
 import os
 import sys
@@ -16,19 +5,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-# Ensure UTF-8 output on Windows consoles
 if hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
 
-# Add root to sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-# Ensure matplotlib uses a local writable cache dir in sandbox
 _CACHE_DIR = BASE_DIR / ".matplotlib_cache"
 _CACHE_DIR.mkdir(parents=True, exist_ok=True)
 os.environ["MPLCONFIGDIR"] = str(_CACHE_DIR)
@@ -84,13 +70,11 @@ def run_all_labs_showcase():
     print("  COMPLETE AI LAB SYLLABUS EXECUTION & VERIFICATION SUITE")
     print("=" * 80)
 
-    # Prepare standard grid data
     grid = CityGridNetwork(is_ramadan=True)
     raw_df, _ = load_or_create_dataset()
     clean_df, _ = clean_energy_data(raw_df)
     features_df, feature_cols = create_features(clean_df)
 
-    # Extract 24-hour snapshot for scheduling
     sample_day = features_df.tail(24).copy().reset_index(drop=True)
     hourly_demands = sample_day["energy_consumption_mw"].values
     hourly_capacities = grid.simulate_generation_capacity(hourly_demands, average_shortfall_ratio=0.18, seed=42)
@@ -103,9 +87,6 @@ def run_all_labs_showcase():
     print(f"Hospital Feeder: '{grid.feeders[0].name}' (100% EXEMPT)")
     print("Protected Ramadan Windows: Sehri (04:00) and Iftar (18:00 - 19:00)\n")
 
-    # -------------------------------------------------------------------------
-    # TASK 1: Types of Agents & PEAS Environment
-    # -------------------------------------------------------------------------
     print_banner("Types of Agents, Environments & PEAS Specification", "Task 1 (Week 1-2)")
     peas = PEASSpecification()
     print(peas.describe())
@@ -129,9 +110,6 @@ def run_all_labs_showcase():
         act = ag.select_action(percept)
         print(f"  • {ag.name:<18} -> Shed Feeders: {list(act.shed_area_ids)} | Shed MW: {act.total_shed_mw:.1f} | Unmet: {act.unmet_shortfall_mw:.1f}")
 
-    # -------------------------------------------------------------------------
-    # TASK 2: Uninformed Searching Algorithms (BFS, DFS, UCS)
-    # -------------------------------------------------------------------------
     print_banner("Uninformed Searching Algorithms", "Task 2 (Week 3 / Lab 3)")
     target_deficit = float(hourly_shortfalls[peak_hour])
     hour_demands_dict = {f.area_id: float(area_demands[f.area_id][peak_hour]) for f in grid.feeders}
@@ -168,9 +146,6 @@ def run_all_labs_showcase():
     ])
     print(uninformed_table.to_string(index=False))
 
-    # -------------------------------------------------------------------------
-    # TASK 3: Informed Searching Algorithms (Greedy Best-First & A*)
-    # -------------------------------------------------------------------------
     print_banner("Informed (Heuristic) Searching Algorithms", "Task 3 (Week 4 / Lab 4)")
     gbfs_res = greedy_best_first_search_shedding(grid, peak_hour, target_deficit, hour_demands_dict)
     astar_res = a_star_search_shedding(grid, peak_hour, target_deficit, hour_demands_dict)
@@ -197,9 +172,6 @@ def run_all_labs_showcase():
     ])
     print(informed_table.to_string(index=False))
 
-    # -------------------------------------------------------------------------
-    # TASK 4: Constraint Satisfaction Problems (CSP Backtracking)
-    # -------------------------------------------------------------------------
     print_banner("Constraint Satisfaction Problem (CSP) Backtracking", "Task 4 (Week 5 / Lab 5)")
     csp_solver = FairLoadSheddingCSP(
         grid_network=grid,
@@ -217,9 +189,6 @@ def run_all_labs_showcase():
         tag = "[EXEMPT]" if f.is_critical_exempt else ""
         print(f"  • {f.name[:32]:<34}: {csp_res.area_outage_hours[f.area_id]}h {tag}")
 
-    # -------------------------------------------------------------------------
-    # TASK 5: Local Search (Hill Climbing) & Evolutionary (Genetic Algorithm)
-    # -------------------------------------------------------------------------
     print_banner("Local Search (Hill Climbing) & Evolutionary Algorithms", "Task 5 (Week 7 / Lab 6)")
     evaluator = ScheduleEvaluator(
         grid_network=grid,
@@ -238,9 +207,6 @@ def run_all_labs_showcase():
     print(f"Steepest-Ascent Hill Climbing: Runtime {hc_res.runtime_seconds:.2f}s | Final Loss: {hc_res.best_score:.1f} | Violations: {len(hc_res.violations)}")
     print(f"Genetic Algo : Runtime {ga_res.runtime_seconds:.2f}s | Final Loss: {ga_res.best_score:.1f} | Violations: {len(ga_res.violations)}")
 
-    # -------------------------------------------------------------------------
-    # TASK 7: Supervised Learning (Linear Regression & Random Forest)
-    # -------------------------------------------------------------------------
     print_banner("Supervised Learning: Demand Forecasting", "Task 7 (Week 10 / Lab 9)")
     X_train, X_test, y_train, y_test, _, _ = chronological_split(features_df, feature_cols)
     regression_models = {
@@ -250,17 +216,11 @@ def run_all_labs_showcase():
     regression_summary, _ = evaluate_all_models(regression_models, X_test, y_test)
     print(regression_summary.to_string(index=False))
 
-    # -------------------------------------------------------------------------
-    # TASK 8: Unsupervised Learning (Scratch K-Means Clustering)
-    # -------------------------------------------------------------------------
     print_banner("Unsupervised Learning: K-Means Feeder Profiling", "Task 8 (Week 12 / Lab 10)")
     clustering_res = cluster_city_feeders(grid, k_clusters=4, seed=42)
     print(f"K-Means Lloyd's Algorithm Converged | Final Inertia: {clustering_res.inertia}")
     print(clustering_res.feeder_profiles_df[["area_id", "name", "base_load_mw", "profile_archetype"]].to_string(index=False))
 
-    # -------------------------------------------------------------------------
-    # FAIRNESS AUDIT & BENCHMARK SUMMARY
-    # -------------------------------------------------------------------------
     print_banner("Fairness Audit & Multi-Algorithm Scheduler Benchmark", "Fairness Evaluation")
     report_csp = evaluate_schedule_fairness("CSP Backtracking", csp_res.schedule_matrix, grid.feeders, hourly_shortfalls, area_demands, is_ramadan=True)
     report_hc = evaluate_schedule_fairness("Hill Climbing", hc_res.best_schedule, grid.feeders, hourly_shortfalls, area_demands, is_ramadan=True)
@@ -273,9 +233,6 @@ def run_all_labs_showcase():
     ])
     print(benchmark_df.to_string(index=False))
 
-    # -------------------------------------------------------------------------
-    # FIGURE GENERATION
-    # -------------------------------------------------------------------------
     print_banner("Generating Publication-Quality Visualizations", "Reports & Charts")
     outages_by_algo = {
         "CSP Backtracking": csp_res.area_outage_hours,

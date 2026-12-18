@@ -1,17 +1,3 @@
-"""Task 1: Types of Agents, Environments to Implement & Python Revision.
-
-Implements:
-1. PEAS Specification for the Smart Load-Shedding & Energy Dispatch System.
-2. Formal Environment Properties Analysis (Observability, Determinism, etc.).
-3. Simulation Environment: GridEnvironment with state transitions, telemetry, and rewards.
-4. Four Classical Agent Architectures:
-   - Simple Reflex Agent
-   - Model-Based Reflex Agent
-   - Goal-Based Agent
-   - Utility-Based (Fairness-Optimizing) Agent
-5. Pure Python implementation demonstrating idiomatic concepts:
-   Abstract Base Classes, Dataclasses, Enums, Type Annotations, Dunder methods.
-"""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -23,7 +9,6 @@ from src.city_grid import FeederArea, CityGridNetwork
 
 
 class EnvironmentProperty(Enum):
-    """Formal AI properties characterizing the power distribution environment."""
 
     OBSERVABILITY = "Partially Observable (Substation telemetry contains sensor noise & transmission losses)"
     DETERMINISM = "Stochastic (Unpredictable generator tripping, cloud cover on solar, consumer surges)"
@@ -35,7 +20,6 @@ class EnvironmentProperty(Enum):
 
 @dataclass(frozen=True)
 class PEASSpecification:
-    """PEAS Framework definition for the Load-Shedding Agent."""
 
     performance_measure: str = (
         "Maximize Grid Reliability (0 unmet shortfall) + Maximize Equity (Jain's Fairness Index -> 1.0) "
@@ -67,9 +51,8 @@ class PEASSpecification:
 
 @dataclass
 class GridPercept:
-    """Sensor readings received by the agent at each hourly time step."""
 
-    hour: int  # 0 to 23
+    hour: int
     total_demand_mw: float
     generation_capacity_mw: float
     shortfall_mw: float
@@ -81,7 +64,6 @@ class GridPercept:
 
 @dataclass
 class AgentAction:
-    """Action taken by the agent: set of feeder IDs to shed at the current hour."""
 
     hour: int
     shed_area_ids: Set[str]
@@ -91,7 +73,6 @@ class AgentAction:
 
 
 class GridEnvironment:
-    """Simulated power distribution environment governing state updates and physics."""
 
     def __init__(
         self,
@@ -105,14 +86,12 @@ class GridEnvironment:
         self.noise_std_mw = noise_std_mw
         self.rng = np.random.default_rng(seed)
 
-        # Environment state tracking
         self.current_step: int = 0
         self.cumulative_outage_hours: Dict[str, int] = {f.area_id: 0 for f in self.grid.feeders}
         self.consecutive_outage_hours: Dict[str, int] = {f.area_id: 0 for f in self.grid.feeders}
         self.violation_log: List[str] = []
 
     def reset(self) -> None:
-        """Resets the environment state to midnight hour 0."""
         self.current_step = 0
         self.cumulative_outage_hours = {f.area_id: 0 for f in self.grid.feeders}
         self.consecutive_outage_hours = {f.area_id: 0 for f in self.grid.feeders}
@@ -124,17 +103,14 @@ class GridEnvironment:
         generation_capacity_mw: float,
         step: Optional[int] = None,
     ) -> GridPercept:
-        """Constructs sensor percept for the agent, adding realistic sensor noise."""
         if step is not None:
             self.current_step = step
         hour = self.current_step % 24
 
-        # Add zero-mean Gaussian sensor noise
         sensor_noise = self.rng.normal(0, self.noise_std_mw)
         noisy_demand = max(100.0, city_demand_mw + sensor_noise)
         shortfall = max(0.0, noisy_demand - generation_capacity_mw)
 
-        # Decompose into area demands
         area_demands = {}
         for feeder in self.grid.feeders:
             base_share = self.grid.feeder_weights[feeder.area_id]
@@ -154,28 +130,20 @@ class GridEnvironment:
     def execute_action(
         self, action: AgentAction, area_demands: Dict[str, float]
     ) -> Tuple[float, List[str]]:
-        """Executes the breaker switching action and assesses penalties / reward.
-
-        Returns:
-            Tuple of (step_penalty, list_of_violations_incurred)
-        """
         step_violations: List[str] = []
         hour = action.hour
 
-        # Update cumulative & consecutive outage tracking
         for feeder in self.grid.feeders:
             f_id = feeder.area_id
             if f_id in action.shed_area_ids:
                 self.cumulative_outage_hours[f_id] += 1
                 self.consecutive_outage_hours[f_id] += 1
 
-                # Check hospital violation
                 if feeder.is_critical_exempt:
                     msg = f"Hour {hour:02d}: CRITICAL VIOLATION - Hospital Feeder '{feeder.name}' was shed!"
                     step_violations.append(msg)
                     self.violation_log.append(msg)
 
-                # Check Iftar / Sehri violation
                 if self.is_ramadan and hour in (18, 19):
                     msg = f"Hour {hour:02d}: RAMADAN VIOLATION - Feeder '{feeder.name}' shed during Iftar!"
                     step_violations.append(msg)
@@ -185,7 +153,6 @@ class GridEnvironment:
                     step_violations.append(msg)
                     self.violation_log.append(msg)
 
-                # Check consecutive outage limit
                 if self.consecutive_outage_hours[f_id] > feeder.max_consecutive_outage_hours:
                     msg = (
                         f"Hour {hour:02d}: CONSECUTIVE VIOLATION - Feeder '{feeder.name}' shed for "
@@ -194,7 +161,6 @@ class GridEnvironment:
                     step_violations.append(msg)
                     self.violation_log.append(msg)
 
-                # Check daily quota limit
                 if self.cumulative_outage_hours[f_id] > feeder.max_daily_outage_hours:
                     msg = (
                         f"Hour {hour:02d}: QUOTA VIOLATION - Feeder '{feeder.name}' exceeded daily limit "
@@ -203,21 +169,17 @@ class GridEnvironment:
                     step_violations.append(msg)
                     self.violation_log.append(msg)
             else:
-                # Restored power resets consecutive counter
                 self.consecutive_outage_hours[f_id] = 0
 
-        # Calculate penalty: unmet shortfall is catastrophic (triggers grid blackout)
         penalty = 0.0
         if action.unmet_shortfall_mw > 1.0:
-            penalty += action.unmet_shortfall_mw * 50.0  # Heavy blackout risk penalty
+            penalty += action.unmet_shortfall_mw * 50.0
 
-        # Disruption cost
         for f_id in action.shed_area_ids:
             feeder_obj = self.grid.get_feeder_by_id(f_id)
             if feeder_obj:
                 penalty += feeder_obj.disruption_cost_per_hour
 
-        # Constraint violation penalties
         penalty += len(step_violations) * 5000.0
 
         self.current_step += 1
@@ -225,7 +187,6 @@ class GridEnvironment:
 
 
 class BaseGridAgent(ABC):
-    """Abstract Base Class for all Smart Grid Agents."""
 
     def __init__(self, name: str, grid_network: CityGridNetwork):
         self.name = name
@@ -233,16 +194,10 @@ class BaseGridAgent(ABC):
 
     @abstractmethod
     def select_action(self, percept: GridPercept) -> AgentAction:
-        """Determines the shedding action given current sensor percept."""
         pass
 
 
 class SimpleReflexGridAgent(BaseGridAgent):
-    """Simple Reflex Agent: Condition-Action rules based strictly on current percept.
-
-    Lacks internal memory of past outages; sheds the highest-load non-critical feeders
-    until shortfall is met. Vulnerable to consecutive outage violations and unfairness.
-    """
 
     def select_action(self, percept: GridPercept) -> AgentAction:
         if percept.shortfall_mw <= 0:
@@ -251,7 +206,6 @@ class SimpleReflexGridAgent(BaseGridAgent):
         shed_feeders: Set[str] = set()
         total_shed = 0.0
 
-        # Candidate non-exempt feeders sorted by load descending
         candidates = [
             f for f in self.grid.feeders
             if not f.is_critical_exempt and not f.is_protected_at_hour(percept.hour, percept.is_ramadan)
@@ -275,11 +229,6 @@ class SimpleReflexGridAgent(BaseGridAgent):
 
 
 class ModelBasedGridAgent(BaseGridAgent):
-    """Model-Based Reflex Agent: Maintains internal world model.
-
-    Tracks cumulative outage hours and consecutive outage history to prevent
-    exceeding quotas and violating consecutive outage constraints.
-    """
 
     def __init__(self, name: str, grid_network: CityGridNetwork):
         super().__init__(name, grid_network)
@@ -292,19 +241,16 @@ class ModelBasedGridAgent(BaseGridAgent):
                 self.internal_consecutive_outages[f.area_id] = 0
             return AgentAction(percept.hour, set(), 0.0, 0.0, "Shortfall zero; internal model reset consecutive.")
 
-        # Filter candidates based on internal model
         eligible_candidates = []
         for f in self.grid.feeders:
             if f.is_critical_exempt or f.is_protected_at_hour(percept.hour, percept.is_ramadan):
                 continue
-            # Model constraints check
             if self.internal_consecutive_outages[f.area_id] >= f.max_consecutive_outage_hours:
                 continue
             if self.internal_cumulative_outages[f.area_id] >= f.max_daily_outage_hours:
                 continue
             eligible_candidates.append(f)
 
-        # Prioritize feeders with lowest cumulative outage hours (fairness heuristic)
         eligible_candidates.sort(key=lambda f: self.internal_cumulative_outages[f.area_id])
 
         shed_feeders: Set[str] = set()
@@ -316,7 +262,6 @@ class ModelBasedGridAgent(BaseGridAgent):
             shed_feeders.add(f.area_id)
             total_shed += percept.area_demands[f.area_id]
 
-        # Update internal model
         for f in self.grid.feeders:
             if f.area_id in shed_feeders:
                 self.internal_cumulative_outages[f.area_id] += 1
@@ -335,27 +280,19 @@ class ModelBasedGridAgent(BaseGridAgent):
 
 
 class GoalBasedGridAgent(BaseGridAgent):
-    """Goal-Based Agent: Evaluates actions based on whether they achieve the explicit goal:
-
-    Goal: {Unmet Shortfall == 0.0 AND Hospital Shed == False AND Iftar Protected == True}.
-    Searches combinations to reach the goal with minimal surplus shed.
-    """
 
     def select_action(self, percept: GridPercept) -> AgentAction:
         if percept.shortfall_mw <= 0:
             return AgentAction(percept.hour, set(), 0.0, 0.0, "Goal achieved trivially (no deficit).")
 
-        # Exclude protected feeders
         valid_feeders = [
             f for f in self.grid.feeders
             if not f.is_critical_exempt and not f.is_protected_at_hour(percept.hour, percept.is_ramadan)
         ]
 
-        # Find subset of valid feeders that achieves goal (shed >= shortfall) with minimal over-shed
         best_subset: List[FeederArea] = []
         best_overshed = float("inf")
 
-        # Simple combinatorial search over reasonable subset sizes (1 to 4)
         from itertools import combinations
 
         for r in range(1, min(5, len(valid_feeders) + 1)):
@@ -368,7 +305,6 @@ class GoalBasedGridAgent(BaseGridAgent):
                         best_subset = list(comb)
 
         if not best_subset:
-            # Fallback if no clean combo meets it
             best_subset = valid_feeders[:3]
 
         shed_ids = {f.area_id for f in best_subset}
@@ -385,16 +321,6 @@ class GoalBasedGridAgent(BaseGridAgent):
 
 
 class UtilityBasedFairGridAgent(BaseGridAgent):
-    """Utility-Based Agent: Uses an explicit multi-attribute utility function:
-
-    U(action) = - w_shortfall * (Unmet_MW)^2
-                - w_overshed * (OverShed_MW)
-                - w_fairness * (Variance of Cumulative Outage Hours)
-                - w_cost * (Social Disruption Cost)
-                - Violations_Penalty
-
-    Selects the action that strictly maximizes expected utility.
-    """
 
     def __init__(
         self,
@@ -417,8 +343,6 @@ class UtilityBasedFairGridAgent(BaseGridAgent):
         candidate_shed_ids: Set[str],
         percept: GridPercept,
     ) -> float:
-        """Calculates scalar utility score for a candidate shedding decision."""
-        # Hard constraint violations yield catastrophic negative utility
         for f_id in candidate_shed_ids:
             feeder = self.grid.get_feeder_by_id(f_id)
             if feeder and (feeder.is_critical_exempt or feeder.is_protected_at_hour(percept.hour, percept.is_ramadan)):
@@ -428,7 +352,6 @@ class UtilityBasedFairGridAgent(BaseGridAgent):
         unmet = max(0.0, percept.shortfall_mw - total_shed)
         overshed = max(0.0, total_shed - percept.shortfall_mw)
 
-        # Projected cumulative outages
         projected_outages = []
         for f in self.grid.feeders:
             if not f.is_critical_exempt:
@@ -438,7 +361,6 @@ class UtilityBasedFairGridAgent(BaseGridAgent):
 
         fairness_var = float(np.var(projected_outages)) if projected_outages else 0.0
 
-        # Disruption cost
         social_cost = sum(
             self.grid.get_feeder_by_id(f_id).disruption_cost_per_hour
             for f_id in candidate_shed_ids
@@ -478,7 +400,6 @@ class UtilityBasedFairGridAgent(BaseGridAgent):
         total_shed = sum(percept.area_demands[f_id] for f_id in best_set)
         unmet = max(0.0, percept.shortfall_mw - total_shed)
 
-        # Update cumulative internal state
         for f_id in best_set:
             self.cumulative_outages[f_id] += 1
 
